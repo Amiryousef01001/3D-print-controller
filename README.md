@@ -34,7 +34,7 @@ For development and frequent testing, clone this repository once and run:
 ./dev.sh
 ```
 
-On first run this creates `.venv` and downloads Qt and pyserial; on later runs it reuses them and launches the desktop application. After a new source update is published, close the app and run `./dev.sh --update` from the repository. This performs `git pull --ff-only` and runs the updated source; it does not download a new AppImage. pip only runs again if the pinned requirements change or imports are missing. Keep local changes committed or stashed before updating. This development copy is separate from the installed copy and AppImage; it does not update either one. For a per-user menu install after updating, run `./install.sh` separately.
+On first run this creates `.venv` and downloads Qt and pyserial. The source version supports Python 3.9–3.14; Python 3.14 uses PySide6 6.10.3, while older supported versions use 6.8.3; on later runs it reuses them and launches the desktop application. After a new source update is published, close the app and run `./dev.sh --update` from the repository. This performs `git pull --ff-only` and runs the updated source; it does not download a new AppImage. pip only runs again if the pinned requirements change or imports are missing. Keep local changes committed or stashed before updating. This development copy is separate from the installed copy and AppImage; it does not update either one. For a per-user menu install after updating, run `./install.sh` separately.
 
 ## Connecting a printer
 
