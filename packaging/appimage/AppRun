@@ -4,9 +4,6 @@ HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 export PYTHONNOUSERSITE=1
 export PYTHONDONTWRITEBYTECODE=1
 if [ "${1:-}" = '--self-test' ]; then
-    exec "$HERE/usr/python/bin/python3" -c 'import serial, sys; print("Python", sys.version.split()[0], "pyserial", serial.__version__)'
+    exec "$HERE/usr/python/bin/python3" -c 'import serial, PySide6, sys; print("Python", sys.version.split()[0], "pyserial", serial.__version__, "PySide6", PySide6.__version__)'
 fi
-if [ "${PRINTCTL_NO_BROWSER:-0}" = 1 ]; then
-    exec "$HERE/usr/python/bin/python3" "$HERE/usr/share/printctl/server.py" "$@"
-fi
-exec "$HERE/usr/python/bin/python3" "$HERE/usr/share/printctl/server.py" --open "$@"
+exec "$HERE/usr/python/bin/python3" "$HERE/usr/share/printctl/desktop.py" "$@"

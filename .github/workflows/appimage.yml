@@ -5,6 +5,7 @@ on:
     branches:
       - 'arena/b648b5f6-3d-print-controller'
     paths:
+      - 'desktop.py'
       - 'server.py'
       - 'static/**'
       - 'requirements.txt'
@@ -27,19 +28,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: ./packaging/build-appimage.sh
-      - name: Test AppImage and HTTP dashboard
+      - name: Test the packaged desktop window
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+          QT_QPA_PLATFORM: offscreen
+          QTWEBENGINE_DISABLE_SANDBOX: '1'
         run: |
-          APPIMAGE_EXTRACT_AND_RUN=1 ./dist/PrintCTL-x86_64.AppImage --self-test
-          APPIMAGE_EXTRACT_AND_RUN=1 PRINTCTL_NO_BROWSER=1 PORT=18321 ./dist/PrintCTL-x86_64.AppImage > build/appimage-smoke.log 2>&1 &
-          pid=$!
-          trap 'kill "$pid" 2>/dev/null || true' EXIT
-          for i in $(seq 1 30); do
-            if curl --fail --silent http://127.0.0.1:18321/api/status > build/appimage-status.json; then break; fi
-            if ! kill -0 "$pid" 2>/dev/null; then cat build/appimage-smoke.log; exit 1; fi
-            sleep 1
-          done
-          python3 -c 'import json; assert json.load(open("build/appimage-status.json"))["connected"] is False'
-          curl --fail --silent http://127.0.0.1:18321/ | grep -q 'PrintCTL'
+          ./dist/PrintCTL-x86_64.AppImage --self-test
+          ./dist/PrintCTL-x86_64.AppImage --smoke-test
       - uses: actions/upload-artifact@v4
         with:
           name: PrintCTL-x86_64-AppImage
@@ -47,15 +43,15 @@ jobs:
             dist/PrintCTL-x86_64.AppImage
             dist/PrintCTL-x86_64.AppImage.sha256
           if-no-files-found: error
-      - name: Publish first preview release
+      - name: Publish desktop preview release
         if: github.event_name == 'push' && github.ref == 'refs/heads/arena/b648b5f6-3d-print-controller'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v0.1.0-alpha.1 >/dev/null 2>&1; then
+          if gh release view v0.1.0-alpha.2 >/dev/null 2>&1; then
             echo 'Preview release already exists; leaving it unchanged.'
           else
-            gh release create v0.1.0-alpha.1 dist/PrintCTL-x86_64.AppImage dist/PrintCTL-x86_64.AppImage.sha256 \
-              --target "$GITHUB_SHA" --title 'PrintCTL v0.1.0-alpha.1' --prerelease \
-              --notes 'Early x86_64 Linux preview. This is not a full printer controller and has not been tested on real RAMPS hardware. It provides a local monitoring dashboard and serial console, but no print streaming or emergency priority queue. Disconnecting does not turn off heaters. Run chmod +x on the AppImage before launching. The AppImage requires a browser and compatible Linux; try APPIMAGE_EXTRACT_AND_RUN=1 if FUSE is unavailable.'
+            gh release create v0.1.0-alpha.2 dist/PrintCTL-x86_64.AppImage dist/PrintCTL-x86_64.AppImage.sha256 \
+              --target "$GITHUB_SHA" --title 'PrintCTL v0.1.0-alpha.2' --prerelease \
+              --notes 'Early x86_64 Linux desktop preview. Opens in its own window; no external browser required. This is not a full printer controller and has not been tested on real RAMPS hardware. Monitoring and serial console only; no print streaming or emergency priority queue. Disconnecting does not turn off heaters. Run chmod +x on the AppImage before launching. Linux desktop libraries and drivers are required; try APPIMAGE_EXTRACT_AND_RUN=1 if FUSE is unavailable.'
           fi

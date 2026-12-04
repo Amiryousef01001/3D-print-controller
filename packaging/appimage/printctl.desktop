@@ -4,5 +4,5 @@ Name=PrintCTL
 Comment=Local 3D printer dashboard
 Exec=printctl
 Icon=printctl
-Terminal=true
+Terminal=false
 Categories=Utility;Engineering;

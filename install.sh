@@ -8,7 +8,7 @@ DESKTOP_DIR="$DATA_HOME/applications"
 command -v python3 >/dev/null 2>&1 || { echo 'Python 3 is required.' >&2; exit 1; }
 mkdir -p "$APP_DIR" "$DESKTOP_DIR"
 if [ "$ROOT" != "$APP_DIR" ]; then
-    cp "$ROOT/server.py" "$ROOT/requirements.txt" "$ROOT/run.sh" "$APP_DIR/"
+    cp "$ROOT/server.py" "$ROOT/desktop.py" "$ROOT/requirements.txt" "$ROOT/run.sh" "$APP_DIR/"
     mkdir -p "$APP_DIR/static"
     cp "$ROOT/static/index.html" "$ROOT/static/style.css" "$ROOT/static/app.js" "$APP_DIR/static/"
 fi
@@ -25,7 +25,7 @@ exec_path = str(app / 'run.sh')
 escaped = exec_path.replace('\\', '\\\\').replace('"', '\\"').replace('`', '\\`').replace('$', '\\$').replace('%', '%%')
 Path(os.environ['PRINTCTL_DESKTOP']).write_text(
     '[Desktop Entry]\nType=Application\nName=PrintCTL\nComment=Local 3D printer dashboard\n'
-    f'Exec="{escaped}" --open\nIcon=applications-engineering\nTerminal=true\nCategories=Utility;Engineering;\n', encoding='utf-8')
+    f'Exec="{escaped}"\nIcon=applications-engineering\nTerminal=false\nCategories=Utility;Engineering;\n', encoding='utf-8')
 PY
-printf '\nInstalled PrintCTL for this user. Launch it from your application menu or run:\n  %s/run.sh --open\n' "$APP_DIR"
-printf 'A terminal remains open while the server is running. Closing it disconnects the app; it does not turn off heaters.\n'
+printf '\nInstalled PrintCTL for this user. Launch it from your application menu or run:\n  %s/run.sh\n' "$APP_DIR"
+printf 'Closing the app disconnects it; this does not turn off the printer or its heaters.\n'

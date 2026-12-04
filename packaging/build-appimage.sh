@@ -18,8 +18,8 @@ rm -rf "$WORK/AppDir"
 APP="$WORK/AppDir"
 mkdir -p "$APP/usr/python" "$APP/usr/share/printctl"
 tar -xzf "$CACHE/$PYTHON_ARCHIVE" -C "$APP/usr/python" --strip-components=1
-"$APP/usr/python/bin/python3" -m pip install --no-cache-dir --disable-pip-version-check 'pyserial==3.5'
-cp "$ROOT/server.py" "$APP/usr/share/printctl/"
+"$APP/usr/python/bin/python3" -m pip install --no-cache-dir --disable-pip-version-check -r "$ROOT/requirements.txt"
+cp "$ROOT/server.py" "$ROOT/desktop.py" "$APP/usr/share/printctl/"
 cp -R "$ROOT/static" "$APP/usr/share/printctl/static"
 cp "$ROOT/packaging/appimage/AppRun" "$ROOT/packaging/appimage/printctl.desktop" "$ROOT/packaging/appimage/printctl.svg" "$APP/"
 chmod +x "$APP/AppRun" "$CACHE/$TOOL"
