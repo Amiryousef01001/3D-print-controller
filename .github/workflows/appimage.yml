@@ -1,0 +1,49 @@
+name: Build Linux AppImage
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'arena/b648b5f6-3d-print-controller'
+    paths:
+      - 'server.py'
+      - 'static/**'
+      - 'requirements.txt'
+      - 'packaging/**'
+      - 'tests/**'
+      - '.github/workflows/appimage.yml'
+permissions:
+  contents: read
+jobs:
+  appimage:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run unit and serial integration tests
+        run: |
+          python3 -m pip install pyserial==3.5
+          python3 -m unittest discover -s tests -v
+      - name: Build self-contained AppImage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./packaging/build-appimage.sh
+      - name: Test AppImage and HTTP dashboard
+        run: |
+          APPIMAGE_EXTRACT_AND_RUN=1 ./dist/PrintCTL-x86_64.AppImage --self-test
+          APPIMAGE_EXTRACT_AND_RUN=1 PRINTCTL_NO_BROWSER=1 PORT=18321 ./dist/PrintCTL-x86_64.AppImage > build/appimage-smoke.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:18321/api/status > build/appimage-status.json; then break; fi
+            if ! kill -0 "$pid" 2>/dev/null; then cat build/appimage-smoke.log; exit 1; fi
+            sleep 1
+          done
+          python3 -c 'import json; assert json.load(open("build/appimage-status.json"))["connected"] is False'
+          curl --fail --silent http://127.0.0.1:18321/ | grep -q 'PrintCTL'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PrintCTL-x86_64-AppImage
+          path: |
+            dist/PrintCTL-x86_64.AppImage
+            dist/PrintCTL-x86_64.AppImage.sha256
+          if-no-files-found: error

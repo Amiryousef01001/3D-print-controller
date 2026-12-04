@@ -39,3 +39,17 @@ Tests run without hardware and include parser, simulated serial acknowledgement 
 This is a monitoring prototype, **not a safe print controller**. It does not implement file streaming, print progress, emergency priority queues, resend/checksum recovery, EEPROM snapshots, job recovery, thermal protections, calibration, persistence, or a physical emergency stop. Raw console commands are sent to hardware and can move or heat it; review them carefully. Quick actions are simulator-only; capability-dependent hardware controls are not implemented. An acknowledgement timeout closes the connection, but **neither unplugging nor disconnecting turns off heaters or guarantees safety**. Supervise the printer and use hardware/firmware safety mechanisms.
 
 The more extensive architecture in the project handoff (including a 21-test FastAPI core and Marlin simulator) was not present in this repository and has not been represented as implemented here.
+
+## AppImage (x86_64)
+
+The `Build Linux AppImage` GitHub Actions workflow builds a self-contained x86_64 AppImage and publishes it as a workflow artifact. From GitHub, open **Actions → Build Linux AppImage**, choose a successful run for the intended branch and download **PrintCTL-x86_64-AppImage**. Unzip the artifact and run:
+
+```sh
+sha256sum -c PrintCTL-x86_64.AppImage.sha256
+chmod +x PrintCTL-x86_64.AppImage
+./PrintCTL-x86_64.AppImage
+```
+
+It opens the browser dashboard and stays running in the terminal. Close the terminal or press Ctrl+C to stop it; stopping does not turn off heaters. Some systems need FUSE support for AppImages. If FUSE is unavailable, try `APPIMAGE_EXTRACT_AND_RUN=1 ./PrintCTL-x86_64.AppImage`. The AppImage requires an x86_64 Linux system with a compatible glibc and a browser; serial device permissions are still required. It does not install a desktop-menu entry or update itself. To update, download the artifact from a newer successful run and replace the previous AppImage; verify its checksum first. These artifacts are not releases and expire according to GitHub's artifact retention policy.
+
+To build locally on x86_64 Linux, install `gh`, authenticate if necessary, and run `./packaging/build-appimage.sh`. The script downloads pinned upstream python-build-standalone and appimagetool binaries and verifies their SHA-256 hashes; it also installs pinned pyserial from PyPI. Output is in `dist/`. The AppImage packaging is not a guarantee of compatibility with all distributions or printer firmware.

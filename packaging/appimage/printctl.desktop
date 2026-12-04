@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=PrintCTL
+Comment=Local 3D printer dashboard
+Exec=printctl
+Icon=printctl
+Terminal=true
+Categories=Utility;Engineering;
