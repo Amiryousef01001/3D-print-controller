@@ -35,7 +35,10 @@ jobs:
           QTWEBENGINE_DISABLE_SANDBOX: '1'
         run: |
           ./dist/PrintCTL-x86_64.AppImage --self-test
-          ./dist/PrintCTL-x86_64.AppImage --smoke-test
+          if ! ./dist/PrintCTL-x86_64.AppImage --smoke-test > build/desktop-smoke.log 2>&1; then
+            while IFS= read -r line; do echo "::error::${line}"; done < build/desktop-smoke.log
+            exit 1
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: PrintCTL-x86_64-AppImage
