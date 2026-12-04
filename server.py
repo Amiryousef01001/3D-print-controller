@@ -106,10 +106,15 @@ class Session:
         self.queue = queue.Queue(maxsize=32)
         self.stop = threading.Event()
         self.ack = threading.Event()
+        self.write_lock = threading.Lock()
 
     def close(self, reason=None):
         global connection
         self.stop.set()
+        self.ack.set()
+        while True:
+            try: self.queue.get_nowait()
+            except queue.Empty: break
         try: self.device.close()
         except Exception: pass
         with lock:
@@ -145,7 +150,9 @@ class Session:
                         if time.monotonic() - last_poll < self.poll_interval: continue
                         cmd = 'M105'
                 self.ack.clear()
-                self.device.write((cmd + '\n').encode('ascii'))
+                with self.write_lock:
+                    if self.stop.is_set(): return
+                    self.device.write((cmd + '\n').encode('ascii'))
                 log('> ' + cmd)
                 if cmd == 'M105': last_poll = time.monotonic()
                 if not self.ack.wait(self.ack_timeout):
@@ -169,6 +176,7 @@ def send(command):
     command = command.strip()
     if not command or '\n' in command or '\r' in command or len(command) > 200 or not command.isascii():
         raise ValueError('Invalid command')
+    if re.match(r'^M112(?:\s|$)', command, re.I): raise ValueError('Use the emergency stop button instead of the console')
     with lock:
         if not state['connected']: raise ValueError('Connect to a printer first')
         if state['mode'] == 'serial':
@@ -182,6 +190,33 @@ def send(command):
             if command.startswith('M106 S'): state['fan'] = round(int(command[6:]) / 255 * 100)
             if command == 'M107': state['fan'] = 0
             log('< ok (simulated)')
+
+def emergency_stop():
+    """Bypass pending commands for M112; firmware support and delivery are not guaranteed."""
+    with lock:
+        if not state['connected']: raise ValueError('Connect to a printer first')
+        if state['mode'] == 'demo':
+            state.update(connected=False, hotend_target=0, bed_target=0, fan=0,
+                         link_error='Simulated emergency stop. No hardware was controlled.')
+            log('> M112 (simulated); simulator disconnected')
+            return
+        if not state['capabilities'].get('EMERGENCY_PARSER'):
+            raise ValueError('Firmware has not reported EMERGENCY_PARSER. Use the physical emergency stop or power switch.')
+        session = connection
+        if not session or session.stop.is_set(): raise ValueError('Serial connection is closed')
+        # Stop the worker before taking the write lock so no further normal writes can begin.
+        session.stop.set()
+        session.ack.set()
+        try:
+            with session.write_lock:
+                written = session.device.write(b'M112\n')
+                if written != 5: raise OSError('Incomplete serial write')
+            log('> M112 (urgent); delivery and printer shutdown are not confirmed')
+        except Exception as exc:
+            session.close('Emergency command could not be sent; use the physical emergency stop or power switch.')
+            raise ValueError('Emergency command failed; use the physical emergency stop or power switch: ' + str(exc))
+        session.close('Emergency command sent; reset the printer before reconnecting. Shutdown is not confirmed.')
+
 
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs): super().__init__(*args, directory=str(Path(__file__).resolve().parent / 'static'), **kwargs)
@@ -233,6 +268,7 @@ class Handler(SimpleHTTPRequestHandler):
                     if connection: connection.close(); connection = None
                     state.update(connected=False, port=None); log('Disconnected')
             elif self.path == '/api/command': send(str(data.get('command','')))
+            elif self.path == '/api/emergency-stop': emergency_stop()
             else: return self.reply({'error':'Not found'}, 404)
             self.reply({'ok':True})
         except Exception as exc: self.reply({'error':str(exc)}, 400)

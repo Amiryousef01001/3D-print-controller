@@ -6,6 +6,7 @@ on:
       - 'arena/b648b5f6-3d-print-controller'
     paths:
       - 'desktop.py'
+      - 'dev.sh'
       - 'server.py'
       - 'static/**'
       - 'requirements.txt'
@@ -55,10 +56,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v0.1.0-alpha.2 >/dev/null 2>&1; then
+          if gh release view v0.1.0-alpha.3 >/dev/null 2>&1; then
             echo 'Preview release already exists; leaving it unchanged.'
           else
-            gh release create v0.1.0-alpha.2 dist/PrintCTL-x86_64.AppImage dist/PrintCTL-x86_64.AppImage.sha256 \
-              --target "$GITHUB_SHA" --title 'PrintCTL v0.1.0-alpha.2' --prerelease \
-              --notes 'Early x86_64 Linux desktop preview. Opens in its own window; no external browser required. This is not a full printer controller and has not been tested on real RAMPS hardware. Monitoring and serial console only; no print streaming or emergency priority queue. Disconnecting does not turn off heaters. Run chmod +x on the AppImage before launching. Linux desktop libraries and drivers are required; try APPIMAGE_EXTRACT_AND_RUN=1 if FUSE is unavailable.'
+            gh release create v0.1.0-alpha.3 dist/PrintCTL-x86_64.AppImage dist/PrintCTL-x86_64.AppImage.sha256 \
+              --target "$GITHUB_SHA" --title 'PrintCTL v0.1.0-alpha.3' --prerelease \
+              --notes 'Early x86_64 Linux desktop preview. Opens in its own window; no external browser required. This is not a full printer controller and has not been tested on real RAMPS hardware. Monitoring, serial console and capability-gated experimental M112 button; no print streaming or full emergency queue. The stop command is unconfirmed and never replaces a physical power cutoff. Disconnecting does not turn off heaters. Run chmod +x on the AppImage before launching. Linux desktop libraries and drivers are required; try APPIMAGE_EXTRACT_AND_RUN=1 if FUSE is unavailable.'
           fi
